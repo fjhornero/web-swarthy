@@ -98,7 +98,9 @@ export function baseNodes(): JsonLdNode[] {
       // `foundingDate`: el año de inicio no está en lib/data.ts.
       description: site.press.bioShort,
       genre: site.genres,
-      sameAs: site.socials.map((s) => s.url),
+      // Sus perfiles oficiales y su ficha de DJ en la radio donde suenan sus
+      // sets: páginas que hablan de él y nadie más, que es lo que pide sameAs.
+      sameAs: [...site.socials.map((s) => s.url), site.radio.profileUrl],
       address: {
         "@type": "PostalAddress",
         addressLocality: "Madrid",

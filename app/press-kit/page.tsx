@@ -49,7 +49,19 @@ const LISTEN: Record<string, string> = {
   SoundCloud: "Sesiones y producciones",
   Spotify: "Lanzamientos",
 };
-const listenLinks = site.socials.filter((s) => s.label in LISTEN);
+// Detrás de las plataformas, la radio: su ficha, no el reproductor, porque la
+// dirección se lee entera en papel y desde ella se llega a sus sets y a su
+// próximo pase.
+const listenLinks = [
+  ...site.socials
+    .filter((s) => s.label in LISTEN)
+    .map((s) => ({ label: s.label, url: s.url, note: LISTEN[s.label] })),
+  {
+    label: site.radio.station,
+    url: site.radio.profileUrl,
+    note: `Sus sets en antena · ${site.radio.network}`,
+  },
+];
 
 export default function PressKitPage() {
   return (
@@ -133,6 +145,33 @@ export default function PressKitPage() {
                   </a>
                 }
               />
+              {/* La radio ocupa la fila entera: es una frase, no una etiqueta,
+                  y suelta en la rejilla de dos columnas dejaría un hueco. */}
+              <FactRow
+                className="sm:col-span-2"
+                term="Radio"
+                value={
+                  <>
+                    Sus sets suenan en{" "}
+                    <a
+                      href={site.radio.profileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent-orange hover:underline"
+                    >
+                      {site.radio.station}
+                      <NewTabHint />
+                    </a>
+                    , la emisora online 24/7 de {site.radio.network}
+                    {/* En papel, la dirección: un enlace no se puede pulsar. */}
+                    <span className="hidden print:inline">
+                      {" "}
+                      ({site.radio.profileUrl.replace(/^https:\/\//, "")})
+                    </span>
+                    .
+                  </>
+                }
+              />
               {/* Todos los perfiles oficiales, enlazados: la lista con la que
                   un medio comprueba que una cuenta es la suya. Ocupa las dos
                   columnas para no dejar un hueco en la rejilla. */}
@@ -167,7 +206,8 @@ export default function PressKitPage() {
             <h2 className="font-display text-2xl uppercase md:text-3xl">
               Escúchalo
             </h2>
-            <ul className="mt-5 grid gap-3 sm:grid-cols-3">
+            {/* Dos columnas: cuatro tarjetas de 2×2, en pantalla y en papel. */}
+            <ul className="mt-5 grid gap-3 sm:grid-cols-2">
               {listenLinks.map((s) => (
                 <li key={s.label}>
                   <a
@@ -180,7 +220,7 @@ export default function PressKitPage() {
                       {s.label}
                       <ExternalLink size={13} className="text-accent-orange print:hidden" aria-hidden="true" />
                     </span>
-                    <span className="mt-1 text-xs text-text-secondary">{LISTEN[s.label]}</span>
+                    <span className="mt-1 text-xs text-text-secondary">{s.note}</span>
                     {/* La dirección a la vista: en papel un enlace no se puede pulsar. */}
                     <span className="mt-2 break-all text-xs text-text-secondary">
                       {s.url.replace(/^https:\/\/(www\.)?/, "")}

@@ -7,6 +7,7 @@ vi.mock("@/lib/data", () => ({
     bookingEmail: "test@example.com",
     genres: ["Trance", "Remember"],
     socials: [{ label: "X", url: "https://x.com/test" }],
+    radio: { profileUrl: "https://radio.example/dj/test/" },
     press: { bioShort: "Bio de prueba con </script> dentro" },
     faq: [{ q: "¿Qué pasa con </script>?", a: "Nada" }],
     dates: [
@@ -78,7 +79,8 @@ describe("baseNodes (layout, todas las rutas)", () => {
     const artist = byType(baseNodes(), "MusicGroup");
     expect(artist.genre).toEqual(["Trance", "Remember"]);
     expect(artist.description).toBe("Bio de prueba con </script> dentro");
-    expect(artist.sameAs).toEqual(["https://x.com/test"]);
+    // Los perfiles y, detrás, la ficha de la radio donde suenan sus sets.
+    expect(artist.sameAs).toEqual(["https://x.com/test", "https://radio.example/dj/test/"]);
     expect(artist.contactPoint).toEqual({
       "@type": "ContactPoint",
       contactType: "booking",

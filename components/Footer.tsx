@@ -7,6 +7,7 @@ import { sentenceList } from "@/lib/site";
 const footerLinks = [
   { href: "/#venues", label: "Clubs" },
   { href: "/#mixes", label: "Sets" },
+  { href: "/#radio", label: "Radio" },
   { href: "/#formats", label: "Formatos" },
   { href: "/#about", label: "Sobre Swarthy" },
   { href: "/#faq", label: "FAQ" },
