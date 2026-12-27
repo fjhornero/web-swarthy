@@ -133,9 +133,11 @@ export default function RootLayout({
             portada en blanco del hero para abajo. Este estilo sólo se aplica
             cuando no hay scripts y los deja a la vista. El `;` del selector
             evita tocar un `opacity:0.5`. La CSP lo admite: style-src lleva
-            'unsafe-inline' (next.config.ts). */}
+            'unsafe-inline' (next.config.ts). La segunda regla abre lo que
+            components/Fold.tsx pliega en móvil: sin scripts su botón no hace
+            nada y el contenido se quedaría escondido. */}
         <noscript>
-          <style>{`[style*="opacity:0;"]{opacity:1!important;transform:none!important}`}</style>
+          <style>{`[style*="opacity:0;"]{opacity:1!important;transform:none!important}[data-fold]{grid-template-rows:1fr!important;visibility:visible!important;opacity:1!important}`}</style>
         </noscript>
       </head>
       <body className="bg-dark-primary text-text-primary antialiased">
@@ -145,10 +147,16 @@ export default function RootLayout({
         >
           Saltar al contenido
         </a>
+        {/* Variante del script que, además de las visitas, cuenta los clics
+            hacia otras webs («Outbound Link: Click»: Spotify, YouTube, la
+            radio…) y las descargas («File Download»). `add-file-types` suma
+            las extensiones del press kit a las que el script trae de serie
+            (pdf, zip…): sin él, bajarse el retrato o un logo no contaba. */}
         <script
           defer
           data-domain="djswarthy.es"
-          src="https://plausible.io/js/script.js"
+          add-file-types="jpg,png,svg,webp"
+          src="https://plausible.io/js/script.file-downloads.outbound-links.js"
         />
         <MotionProvider>
           <ActivePlayerProvider>

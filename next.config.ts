@@ -29,19 +29,23 @@ const csp = [
   `upgrade-insecure-requests`,
 ].join("; ");
 
-// Las cabeceras de seguridad se fijan aquí y sólo aquí: nginx (deploy/) las
-// deja pasar tal cual. Si se duplicasen en nginx con valores distintos, el
-// navegador recibiría dos y el resultado dependería de cada implementación.
+// Las cabeceras de seguridad se fijan aquí. El proxy (Caddy, ver
+// deploy/Caddyfile.djswarthy) repite tres de ellas con el mismo valor
+// (X-Content-Type-Options, X-Frame-Options y Referrer-Policy) y deja pasar el
+// resto: si alguna de esas tres cambia aquí, tiene que cambiar también allí,
+// o saldría la del proxy.
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
+    // Sin `interest-cohort`: FLoC se retiró de Chrome en 2022 y la directiva
+    // ya sólo dejaba un aviso en la consola de cada página.
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   },
   // HSTS: el navegador no la aplica sobre http, así que es seguro emitirla
-  // siempre; nginx redirige a https antes de que llegue aquí. Un año sin
+  // siempre; Caddy redirige a https antes de que llegue aquí. Un año sin
   // `preload` para poder revertir si algún subdominio dejara de servir TLS.
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },

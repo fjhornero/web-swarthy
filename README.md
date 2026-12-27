@@ -29,13 +29,15 @@ npm run build       # build de producción
 | --- | --- |
 | `app/page.tsx` | Home: compone las secciones y carga los feeds (revalidación horaria). |
 | `app/press-kit`, `app/privacidad` | Dossier de prensa y política de privacidad. |
+| `app/links` | Página de enlaces para la bio de las redes. |
+| `app/api/health` | Healthcheck del contenedor y, en `/feeds`, el de los feeds de música. |
 | `app/actions/*` | Server actions de los formularios → Telegram. |
 | `app/opengraph-image.tsx` | Imagen social 1200×630 generada en el build. |
 | `components/sections/*` | Una sección por fichero. |
 | `lib/data.ts` | Todo el contenido estático (copy, formatos, salas, FAQ, redes). |
 | `lib/feeds.ts`, `lib/spotify.ts` | Lectura de YouTube, SoundCloud y Spotify sin claves (Spotify opcional con credenciales). |
 | `tests/` | Tests unitarios de la lógica de servidor. |
-| `deploy/` | Vhost de nginx y guía de despliegue. |
+| `deploy/` | Bloque de Caddy de referencia y guía de despliegue. |
 | `docs/AUDIT_PROMPT.md` | Prompt para lanzar una auditoría con agentes. |
 
 La guía detallada de arquitectura y decisiones está en [`CLAUDE.md`](CLAUDE.md); el

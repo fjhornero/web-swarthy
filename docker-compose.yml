@@ -1,8 +1,9 @@
 # docker-compose para web-swarthy
 #
-# Nginx vive en el HOST (no en Docker). El contenedor publica el puerto 3000
-# solo al loopback del host (127.0.0.1:3001). Nginx hace proxy_pass a esa
-# dirección. No exponemos al exterior — solo nginx puede llegar al servicio.
+# El proxy del servidor es Caddy, en su propio stack (/opt/proxy) y con red de
+# host. El contenedor publica el puerto 3000 solo al loopback del host
+# (127.0.0.1:3001) y Caddy hace reverse_proxy a esa dirección. No exponemos al
+# exterior — solo Caddy puede llegar al servicio (deploy/Caddyfile.djswarthy).
 
 services:
   web:

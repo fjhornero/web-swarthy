@@ -1,0 +1,30 @@
+# Actualizaciones de dependencias por PR. Cada PR pasa el CI (lint, tipos,
+# tests, auditoría y build) y, al fusionarse en main, despliega: conviene
+# leerlas, no fusionarlas a ciegas.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Europe/Madrid
+    open-pull-requests-limit: 5
+    # Un solo PR con los parches y menores de la semana, en vez de uno por
+    # paquete.
+    groups:
+      menores-y-parches:
+        update-types: [minor, patch]
+    # Los saltos de versión mayor (Next 16, etc.) son migraciones: se hacen a
+    # mano, con su rama y sus pruebas. Las actualizaciones de seguridad no
+    # pasan por este filtro: Dependabot las abre aparte si están activadas en
+    # el repositorio (Settings -> Code security).
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
