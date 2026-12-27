@@ -41,7 +41,7 @@ export default function PrivacidadPage() {
             Política de <span className="text-gradient">privacidad</span>
           </h1>
           <p className="mt-4 text-sm text-text-secondary">
-            Última actualización: octubre de 2026
+            Última actualización: diciembre de 2026
           </p>
 
           <div className="mt-12 space-y-10 text-text-secondary [&_a:hover]:underline [&_a]:text-accent-orange [&_h2]:font-display [&_h2]:text-2xl [&_h2]:uppercase [&_h2]:text-text-primary [&_h2]:md:text-3xl [&_li]:list-disc [&_li]:leading-relaxed [&_p]:mt-3 [&_p]:leading-relaxed [&_ul]:mt-3 [&_ul]:space-y-2 [&_ul]:pl-5">
@@ -58,17 +58,20 @@ export default function PrivacidadPage() {
             <section>
               <h2>2. Qué datos recogemos</h2>
               <p>
-                Únicamente los que introduces voluntariamente en alguno de los dos
+                Los que introduces voluntariamente en alguno de los dos
                 formularios del sitio:
               </p>
               <ul>
+                {/* Tiene que enumerar lo que pide BookingForm: si el formulario
+                    gana o pierde un campo, esta lista cambia con él. */}
                 <li>
                   <strong className="text-text-primary">
                     Formulario de contratación:
                   </strong>{" "}
-                  nombre o empresa, email, teléfono (opcional), tipo de evento,
-                  fecha, ciudad, aforo estimado, formato de set y el mensaje
-                  adicional que escribas.
+                  nombre o empresa, email, tipo de evento, fecha y ciudad; y, si
+                  los indicas, teléfono, sala o nombre del evento, aforo
+                  estimado, formato y franja del set, presupuesto orientativo y
+                  el mensaje adicional que escribas.
                 </li>
                 <li>
                   <strong className="text-text-primary">
@@ -77,6 +80,13 @@ export default function PrivacidadPage() {
                   nombre, email y mensaje.
                 </li>
               </ul>
+              <p>
+                Además, como cualquier servidor web, el sitio anota datos
+                técnicos de cada visita (dirección IP, fecha y hora, página
+                solicitada y navegador) en un registro que se sobrescribe de
+                forma rotatoria, y usa la dirección IP para contar los envíos de
+                los formularios y frenar el abuso.
+              </p>
               <p>
                 No se recogen datos de categorías especiales, no se elaboran
                 perfiles y no se toman decisiones automatizadas sobre ti.
@@ -91,7 +101,9 @@ export default function PrivacidadPage() {
                 La base legal es tu{" "}
                 <strong className="text-text-primary">consentimiento</strong>, que
                 prestas al marcar la casilla del formulario antes de enviarlo, y
-                la aplicación de medidas precontractuales a petición tuya.
+                la aplicación de medidas precontractuales a petición tuya. El
+                registro técnico de visitas se apoya en el interés legítimo de
+                mantener el sitio seguro y en funcionamiento.
               </p>
               <p>
                 No se usan para enviarte comunicaciones comerciales ni
@@ -171,9 +183,10 @@ export default function PrivacidadPage() {
                   Plausible
                 </a>
                 , que mide las visitas y algunas acciones (darle al play a una
-                sesión, enviar un formulario) de forma agregada y anónima, sin
-                cookies y sin datos personales, por lo que no requiere banner de
-                consentimiento. Nunca se registra lo que escribes en los
+                sesión, enviar un formulario, pulsar un enlace hacia otra web o
+                descargar un fichero del press kit) de forma agregada y anónima,
+                sin cookies y sin datos personales, por lo que no requiere banner
+                de consentimiento. Nunca se registra lo que escribes en los
                 formularios.
               </p>
               <p>

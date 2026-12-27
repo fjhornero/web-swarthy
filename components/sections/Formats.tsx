@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { BookingLink } from "@/components/BookingLink";
+import { Fold } from "@/components/Fold";
 import { Reveal } from "@/components/motion/Reveal";
 import { SectionHeading } from "@/components/SectionHeading";
 import { site } from "@/lib/data";
@@ -62,21 +63,23 @@ export function Formats() {
                 Cachet a medida · propuesta en 48h
               </div>
 
-              <ul className="mb-8 mt-6 space-y-3">
-                {f.includes.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2 text-sm text-text-secondary"
-                  >
-                    <Check
-                      size={16}
-                      className="mt-0.5 flex-shrink-0 text-accent-orange"
-                      aria-hidden="true"
-                    />
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              {/* En móvil sólo el formato recomendado enseña su lista: con las
+                  tres abiertas, la sección medía dos pantallas y media antes
+                  de llegar al formulario. Las otras dos la pliegan detrás de
+                  «Ver qué incluye» (siguen en el HTML); desde `md` se ven las
+                  tres, como siempre. */}
+              {f.featured ? (
+                <Includes items={f.includes} className="mb-8 mt-6" />
+              ) : (
+                <Fold
+                  moreLabel="Ver qué incluye"
+                  lessLabel="Ocultar qué incluye"
+                  srContext={f.name}
+                  className="mb-6 mt-3 md:m-0"
+                >
+                  <Includes items={f.includes} className="mb-2 mt-2 md:mb-8 md:mt-6" />
+                </Fold>
+              )}
 
               {/* Llega al formulario con este formato ya elegido. */}
               <BookingLink
@@ -123,5 +126,22 @@ export function Formats() {
         </Reveal>
       </div>
     </section>
+  );
+}
+
+function Includes({ items, className }: { items: string[]; className: string }) {
+  return (
+    <ul className={`space-y-3 ${className}`}>
+      {items.map((item) => (
+        <li key={item} className="flex items-start gap-2 text-sm text-text-secondary">
+          <Check
+            size={16}
+            className="mt-0.5 flex-shrink-0 text-accent-orange"
+            aria-hidden="true"
+          />
+          {item}
+        </li>
+      ))}
+    </ul>
   );
 }

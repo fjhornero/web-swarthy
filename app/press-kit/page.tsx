@@ -258,7 +258,8 @@ export default function PressKitPage() {
             <h2 className="font-display text-2xl uppercase md:text-3xl">
               Material gráfico
             </h2>
-            <ul className="mt-5 grid gap-4 sm:grid-cols-3">
+            {/* Cuatro piezas en 2×2, como «Escúchalo». */}
+            <ul className="mt-5 grid gap-4 sm:grid-cols-2">
               {site.press.assets.map((asset) => (
                 <li
                   key={asset.label}
@@ -278,7 +279,7 @@ export default function PressKitPage() {
                       className={
                         asset.previewFit === "cover" ? "object-cover object-top" : "object-contain p-6"
                       }
-                      sizes="(max-width: 640px) 100vw, 280px"
+                      sizes="(max-width: 640px) 100vw, 420px"
                     />
                   </div>
                   <div className="flex flex-1 flex-col p-4">
@@ -309,8 +310,8 @@ export default function PressKitPage() {
               ¿Necesitas algo más?
             </h2>
             <p className="mx-auto mt-3 max-w-md text-sm text-text-secondary">
-              Fotos de directo, vídeos, logos en vectorial o una bio a medida para
-              tu nota de prensa: se envía en el día.
+              Fotos de directo, vídeos o una bio a medida para tu nota de
+              prensa: se envía en el día.
             </p>
             <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <a

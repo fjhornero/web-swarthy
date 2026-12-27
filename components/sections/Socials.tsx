@@ -1,18 +1,8 @@
 import Link from "next/link";
-import { Music, Youtube, Disc3, Facebook, Twitter, Music2, Twitch, AudioLines } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
 import { NewTabHint } from "@/components/NewTabHint";
+import { socialIcon } from "@/components/social-icons";
 import { site } from "@/lib/data";
-
-const iconMap: Record<string, React.ComponentType<{ size?: number; className?: string; "aria-hidden"?: boolean }>> = {
-  Spotify: AudioLines,
-  SoundCloud: Disc3,
-  YouTube: Youtube,
-  Facebook: Facebook,
-  X: Twitter,
-  TikTok: Music2,
-  Twitch: Twitch,
-};
 
 export function Socials() {
   return (
@@ -29,7 +19,7 @@ export function Socials() {
 
         <ul className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {site.socials.map((s, i) => {
-            const Icon = iconMap[s.label] ?? Music;
+            const Icon = socialIcon(s.label);
             return (
               <Reveal as="li" key={s.label} delay={i * 0.05} margin="0px">
                 <Link

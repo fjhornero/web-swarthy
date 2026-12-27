@@ -1,11 +1,8 @@
 // Rate limiting en memoria para las server actions de booking/contacto.
-// El contenedor corre como instancia única detrás de nginx (ver docker-compose.yml),
-// por lo que un Map en memoria del proceso es suficiente — no hace falta Redis/KV.
-// nginx (deploy/nginx-djswarthy.conf) es la única vía de entrada al contenedor y
-// siempre fija X-Real-IP con la IP real del cliente, así que es la única cabecera
-// en la que se confía. X-Forwarded-For se ignora a propósito: su primer valor lo
-// controla el cliente y serviría para saltarse el límite si el contenedor
-// quedase alguna vez accesible por otra vía.
+// El contenedor corre como instancia única detrás del proxy del servidor (Caddy,
+// ver deploy/Caddyfile.djswarthy), por lo que un Map en memoria del proceso es
+// suficiente — no hace falta Redis/KV. El proxy es la única vía de entrada: el
+// contenedor sólo publica su puerto en el loopback (docker-compose.yml).
 
 import { headers } from "next/headers";
 
@@ -50,8 +47,24 @@ export function resetRateLimit(): void {
   buckets.clear();
 }
 
+/**
+ * IP del visitante según las cabeceras que escribe el proxy.
+ *
+ * Manda el **último** valor de X-Forwarded-For: es el que añade el proxy que
+ * habla con el contenedor (Caddy sustituye la cabecera por la IP de quien se
+ * conecta; nginx, con `$proxy_add_x_forwarded_for`, la añade al final). Los
+ * valores anteriores los puede haber escrito el cliente y no se miran.
+ *
+ * X-Real-IP sólo se usa si no hay X-Forwarded-For. No puede ir primero: Caddy
+ * reenvía tal cual la que mande el cliente, así que con ella por delante
+ * bastaba inventarse una IP en cada envío para saltarse el límite.
+ */
+export function clientIpFrom(h: Pick<Headers, "get">): string {
+  const forwarded = h.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  if (forwarded) return forwarded;
+  return h.get("x-real-ip")?.trim() || "unknown";
+}
+
 export async function getClientIp(): Promise<string> {
-  const h = await headers();
-  const realIp = h.get("x-real-ip")?.trim();
-  return realIp || "unknown";
+  return clientIpFrom(await headers());
 }

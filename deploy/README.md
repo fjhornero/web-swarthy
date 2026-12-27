@@ -1,80 +1,61 @@
 # Despliegue en 143.47.52.87
 
 El acceso al servidor es con el usuario **`ubuntu`** (`ssh ubuntu@143.47.52.87`), que ya
-está en el grupo `docker`: los comandos de Docker de este documento no necesitan `sudo`
-(los de nginx, que es del host, sí). No se entra como `root`. La máquina es **aarch64
-(ARM)**, así que la imagen se construye nativamente en arm64 — otra razón para no
+está en el grupo `docker`: ningún comando de este documento necesita `sudo`, ni los de la
+web ni los del proxy, que también corre en Docker. No se entra como `root`. La máquina es
+**aarch64 (ARM)**, así que la imagen se construye nativamente en arm64 — otra razón para no
 construirla fuera del servidor.
+
+## Cómo llega una visita hasta la web
+
+```
+visitante ──HTTPS──> Caddy (contenedor `caddy`, red de host, :80 y :443)
+                       └──> 127.0.0.1:3001 ──> contenedor `web-swarthy` (:3000)
+```
+
+- **El proxy es Caddy, no nginx.** Vive en `/opt/proxy/` (su `compose.yaml`, su `Dockerfile`
+  —una imagen propia con el plugin de rate limit— y el `Caddyfile` de todo el servidor) y
+  atiende también a n8n, la radio y los paneles. Saca y renueva solo los certificados: no
+  hay certbot. nginx no está en uso.
+- El contenedor de la web escucha en el `3000` y lo publica **sólo en el loopback del host**
+  (`127.0.0.1:3001`): desde fuera no se llega a él si no es a través de Caddy.
+- El bloque de este dominio está copiado en [`Caddyfile.djswarthy`](./Caddyfile.djswarthy),
+  como referencia. El Caddyfile real no es de este repo y **el despliegue nunca lo toca**.
 
 ## Prerequisitos en el servidor
 
-1. DNS: `djswarthy.es` y `www.djswarthy.es` con A-record apuntando a `143.47.52.87`.
-2. Tener nginx + certbot ya corriendo (mismo patrón que n8n). nginx es del host y los
-   vhosts viven en `/etc/nginx/sites-available/` (el de esta web es `djswarthy.es`).
-3. Tener libre el puerto `3001` en el loopback del host (`127.0.0.1`). Es el puerto
-   que publica el contenedor y al que nginx hace `proxy_pass`:
+1. DNS: `djswarthy.es` y `www.djswarthy.es` con A-record apuntando a `143.47.52.87`. Caddy
+   no puede emitir el certificado hasta que resuelvan.
+2. El stack del proxy (`/opt/proxy`) levantado.
+3. Tener libre el puerto `3001` en el loopback del host (`127.0.0.1`). Es el que publica el
+   contenedor y al que Caddy hace `reverse_proxy`:
    ```
    ss -ltnp | grep 127.0.0.1:3001
    ```
-   Si ya está ocupado, cambia el mapeo en `docker-compose.yml` (`services.web.ports`)
-   y ajusta el `proxy_pass` de `deploy/nginx-djswarthy.conf` y la variable `HEALTH_URL`.
+   Si ya está ocupado, cambia el mapeo en `docker-compose.yml` (`services.web.ports`),
+   el `reverse_proxy` del bloque en el Caddyfile y la variable `HEALTH_URL`.
 
 ## Primer despliegue
 
 ```bash
-# en local
-git push origin task/create-web-djswarthy   # (o la rama que corresponda)
-
-# en el servidor
 ssh ubuntu@143.47.52.87
-cd /opt/   # es donde viven el resto de stacks (n8n-stack, vaul, swarthy-twitchbot)
-git clone <url> web-swarthy
+cd /opt/   # es donde viven el resto de stacks (proxy, n8n-stack, vaul, swarthy-twitchbot)
+git clone https://github.com/fjhornero/web-swarthy.git
 cd web-swarthy
 
 # build + levantar
 docker compose build
 docker compose up -d
+curl -fsS http://127.0.0.1:3001/api/health   # {"ok":true}
 ```
 
-El contenedor escucha en el puerto interno `3000` y lo publica **solo en el loopback del
-host** (`127.0.0.1:3001`). No queda expuesto al exterior: únicamente nginx, que corre en
-el propio host, puede alcanzarlo.
+Después, el bloque del dominio en el Caddyfile: ver *Cambios en el proxy*.
 
-## Conectar nginx al contenedor
-
-Copia `deploy/nginx-djswarthy.conf` dentro de tu nginx existente (en el directorio de configs que ya estés usando). **nginx corre en el host, no en Docker**, así que el upstream apunta a `http://127.0.0.1:3001` — el puerto que publica el contenedor. Verifica que el servicio responde antes de recargar nginx:
-
-```bash
-curl -fsS http://127.0.0.1:3001/api/health
-```
-
-Debería devolver la respuesta del healthcheck. Luego `nginx -t && systemctl reload nginx`.
-
-## Emitir certificado con certbot
-
-Antes de habilitar el bloque HTTPS, asegúrate de que el bloque HTTP responde y permite el challenge en `/.well-known/acme-challenge/`. Luego, desde el contenedor o host de certbot:
-
-```bash
-certbot certonly --webroot -w /var/www/certbot \
-  -d djswarthy.es -d www.djswarthy.es \
-  -m francisco.hornero@masmovil.com --agree-tos --no-eff-email
-```
-
-(Si tu setup de certbot ya tiene un comando estándar para n8n, úsalo igual sustituyendo el dominio.)
-
-Tras emitir, recarga nginx:
-
-```bash
-docker exec <nombre-contenedor-nginx> nginx -s reload
-# o, si nginx está en el host:
-sudo nginx -s reload
-```
-
-## Despliegue automatico (GitHub Actions)
+## Despliegue automático (GitHub Actions)
 
 Cada push a `main` dispara `.github/workflows/deploy.yml`: primero corre el CI
-(lint + tipos + build) y, solo si pasa, entra por SSH a este servidor y hace el
-build de la imagen **aqui mismo**. No hay registry: la imagen se construye y se
+(lint + tipos + tests + auditoría + build) y, sólo si pasa, entra por SSH a este servidor
+y hace el build de la imagen **aquí mismo**. No hay registry: la imagen se construye y se
 queda en `143.47.52.87`.
 
 Secuencia exacta en el servidor:
@@ -83,7 +64,7 @@ Secuencia exacta en el servidor:
 2. `docker compose build`
 3. `docker compose up -d --remove-orphans`
 4. Sondea `http://127.0.0.1:3001/api/health` cada 3s hasta 90s
-5. Si no responde: vuelca los ultimos 80 logs, hace `git reset --hard` al commit
+5. Si no responde: vuelca los últimos 80 logs, hace `git reset --hard` al commit
    anterior, reconstruye, y el workflow falla en rojo
 
 Es decir, una web rota nunca se queda publicada.
@@ -99,14 +80,14 @@ En `Settings -> Secrets and variables -> Actions -> New repository secret`:
 | `DEPLOY_PATH` | `/opt/web-swarthy` |
 | `DEPLOY_SSH_KEY` | clave **privada** ed25519 sin passphrase, entera con cabecera y pie |
 | `DEPLOY_SSH_KNOWN_HOSTS` | salida de `ssh-keyscan 143.47.52.87` |
-| `DEPLOY_PORT` | opcional, solo si SSH no escucha en el 22 |
+| `DEPLOY_PORT` | opcional, sólo si SSH no escucha en el 22 |
 
-Y opcionalmente, en la pestana *Variables*, `HEALTH_URL` si cambias el puerto
+Y opcionalmente, en la pestaña *Variables*, `HEALTH_URL` si cambias el puerto
 publicado en `docker-compose.yml`.
 
 ### Generar la clave de despliegue
 
-En tu maquina (no reutilices tu clave personal):
+En tu máquina (no reutilices tu clave personal):
 
 ```bash
 ssh-keygen -t ed25519 -C "github-actions-web-swarthy" -f ~/.ssh/web_swarthy_deploy -N ""
@@ -144,7 +125,7 @@ ls -la .env.local             # TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID y,
 which curl || apt-get install -y curl
 ```
 
-`.env.local` esta en `.gitignore`, asi que `git reset --hard` no lo toca: se
+`.env.local` está en `.gitignore`, así que `git reset --hard` no lo toca: se
 queda entre despliegues.
 
 **El remote tiene que ser HTTPS, no SSH.** El repo es público, así que por HTTPS se lee
@@ -161,7 +142,7 @@ El paso *Comprobar acceso al servidor* del workflow verifica esto antes de tocar
 
 ### Lanzarlo a mano
 
-Actions -> Deploy -> *Run workflow*. Util para redesplegar sin commit nuevo.
+Actions -> Deploy -> *Run workflow*. Útil para redesplegar sin commit nuevo.
 
 ## Actualizaciones manuales
 
@@ -173,75 +154,89 @@ docker compose build
 docker compose up -d
 ```
 
-El paso `up -d` solo recrea el contenedor si la imagen cambió. Si quieres forzar:
+El paso `up -d` sólo recrea el contenedor si la imagen cambió. Si quieres forzar:
 
 ```bash
 docker compose up -d --force-recreate
 ```
 
-## Cambios en el vhost de nginx
+## Cambios en el proxy
 
-El despliegue automático sólo reconstruye el contenedor: **no toca nginx**. Un cambio en
-`deploy/nginx-djswarthy.conf` no llega a producción hasta que se copia sobre el vhost del
-servidor y se recarga nginx:
+El despliegue automático sólo reconstruye el contenedor de la web: **no toca Caddy**. Un
+cambio en `deploy/Caddyfile.djswarthy` no llega a producción hasta que se lleva a mano al
+bloque `djswarthy.es` de `/opt/proxy/Caddyfile`.
 
-```bash
-cd /opt/web-swarthy
-diff -u /etc/nginx/sites-available/djswarthy.es deploy/nginx-djswarthy.conf   # qué va a cambiar
-sudo cp -p /etc/nginx/sites-available/djswarthy.es ~/djswarthy.es.vhost.bak   # para volver atrás
-sudo cp deploy/nginx-djswarthy.conf /etc/nginx/sites-available/djswarthy.es
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-Si el `diff` enseña en el servidor algo que no está en el repo, llévalo antes al repo: la
-copia lo pisaría. Si `nginx -t` falla no se recarga nada y nginx sigue con la configuración
-que tenía, pero restaura la copia: un vhost roto en disco impide arrancar a nginx, con
-todos sus sitios, en el siguiente reinicio.
-
-### Límite de peticiones de los formularios
-
-El vhost limita por IP **sólo los POST**, que son los envíos de los dos formularios (server
-actions): 10 por minuto, con una ráfaga de 5 (hasta 6 envíos seguidos). Las páginas, las
-imágenes, `robots.txt` y `sitemap.xml` no cuentan. Quien lo supera recibe un 503 de nginx y
-el formulario enseña su error genérico. Complementa al límite de la app
-(`lib/rate-limit.ts`), más estricto, que vive en memoria y se pone a cero en cada despliegue.
-
-Para ver qué límite tiene el servidor:
+El Caddyfile lleva `admin off`, así que **no hay recarga en caliente**: aplicar un cambio
+es reiniciar el contenedor, y eso corta unos segundos **todos** los sitios del servidor.
+Por eso se valida antes, con la misma imagen (es la que trae el plugin `rate_limit`):
 
 ```bash
-sudo nginx -T | grep -n limit_req
+cd /opt/proxy
+cp -p Caddyfile "Caddyfile.bak-$(date +%Y%m%d-%H%M%S)"   # para volver atrás
+# …editar el bloque de djswarthy.es…
+
+docker run --rm -v /opt/proxy/Caddyfile:/etc/caddy/Caddyfile:ro caddy-ratelimit:local \
+  caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+docker restart caddy
+curl -sI https://djswarthy.es/ | head -1    # HTTP/2 200
 ```
 
-De esta web tienen que salir dos líneas: la zona `swarthy_form_posts`, definida sobre
-`$swarthy_form_posts_key`, y su `limit_req` en `location /`. Si sale
-`limit_req_zone $binary_remote_addr zone=swarthy_forms`, el servidor tiene la versión
-anterior, que contaba también las páginas y las imágenes y devolvía 503 a visitantes y
-rastreadores: copia el vhost y recarga.
+Si `caddy validate` falla, no reinicies: Caddy no arrancaría y se caerían todos los
+dominios. Si arranca pero algo va mal, restaura la copia y reinicia otra vez.
 
-`nginx -T` lee los ficheros del disco, que sólo son lo que nginx está sirviendo si la
-última recarga salió bien; una recarga que nginx rechaza no da error en la terminal, lo
-deja en su log de errores (por defecto, `/var/log/nginx/error.log`). La comprobación que
-no engaña es pedir una página 40 veces seguidas: tienen que salir 40 respuestas 200 (con
-la versión anterior, los 503 empezaban hacia la petición 32).
+### Límite de envíos de los formularios
+
+Quien frena el abuso de los formularios es **la aplicación** (`lib/rate-limit.ts`): 3
+solicitudes de booking y 5 mensajes de contacto por IP cada 10 minutos. Vive en memoria y
+se pone a cero en cada despliegue.
+
+La IP la saca del **último valor de `X-Forwarded-For`**, que es el que escribe Caddy con la
+dirección de quien se conecta. No usa `X-Real-IP` (salvo que falte la otra) porque Caddy
+reenvía tal cual el que mande el visitante: hasta diciembre de 2026 la app sólo miraba esa
+cabecera, que en producción no llegaba nunca, y todos los visitantes compartían un único
+cupo.
+
+Caddy no añade hoy ningún límite propio para este dominio. `Caddyfile.djswarthy` trae,
+marcados como *Recomendado*, un `rate_limit` que cuenta sólo los POST (10 por minuto e IP)
+y un `header_up X-Real-IP`. Son opcionales: el límite de la app funciona sin ellos.
+
+## Vigilancia
+
+En el servidor ya hay un Uptime Kuma (`status.djswarthy.es`). Dos URL que merece la pena
+tener en él:
+
+| Monitor | URL | Qué detecta |
+| --- | --- | --- |
+| Web | `https://djswarthy.es/api/health` | El contenedor o el proxy han caído. |
+| Feeds de música | `https://djswarthy.es/api/health/feeds` | YouTube o SoundCloud han dejado de responder o han cambiado de formato: la portada se quedaría sin sesiones. |
+
+El segundo devuelve **200** si todo va bien y **503** si no, con el motivo en el campo
+`problems` del JSON. Basta un monitor de tipo *HTTP(s)* con los códigos aceptados por
+defecto (200-299). Como los feeds se refrescan cada hora, un intervalo de 30 minutos y dos
+reintentos son de sobra; más frecuencia no detecta nada antes.
 
 ```bash
-for i in $(seq 40); do curl -s -o /dev/null -w '%{http_code}\n' https://djswarthy.es/robots.txt; done | sort | uniq -c
+curl -s https://djswarthy.es/api/health/feeds
+# {"ok":true,"problems":[],"youtube":{"videos":30,"withDuration":30},"soundcloud":{"tracks":30},"sets":30,"checkedAt":"…"}
 ```
+
+Uptime Kuma corre en esta misma máquina: si se cae el servidor entero, no avisa nadie. Para
+eso hace falta un monitor de fuera.
 
 ## Logs y troubleshooting
 
 ```bash
-docker compose logs -f web                 # logs en vivo
+docker compose logs -f web                 # logs de la web en vivo
 docker compose ps                          # estado del servicio
 docker compose exec web sh                 # entrar al contenedor
 ss -ltnp | grep 127.0.0.1:3001             # comprobar que el puerto está publicado
-curl -fsS http://127.0.0.1:3001/api/health # probar el upstream sin pasar por nginx
+curl -fsS http://127.0.0.1:3001/api/health # probar el contenedor sin pasar por Caddy
+docker logs --tail 50 caddy                # arranque y errores del proxy
+tail -f /opt/proxy/logs/djswarthy.log      # accesos a este dominio (JSON)
 ```
 
-Si nginx devuelve 502: nginx no consigue hablar con `127.0.0.1:3001`. Por orden, comprueba
-que el contenedor está arriba (`docker compose ps`), que el puerto aparece publicado en el
-loopback (`ss -ltnp`), y que el `curl` directo responde. Si el `curl` va pero nginx no, el
-problema está en el `proxy_pass` del vhost, no en el contenedor.
-
-Si nginx devuelve 503 con el contenedor sano, lo normal es que no sea una caída sino el
-límite de peticiones: ver *Límite de peticiones de los formularios*.
+Si Caddy devuelve 502: no consigue hablar con `127.0.0.1:3001`. Por orden, comprueba que el
+contenedor está arriba (`docker compose ps`), que el puerto aparece publicado en el loopback
+(`ss -ltnp`) y que el `curl` directo responde. Si el `curl` va pero Caddy no, el problema
+está en el `reverse_proxy` del bloque, no en el contenedor.

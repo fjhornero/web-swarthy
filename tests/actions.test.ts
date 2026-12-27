@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/headers", () => ({
-  headers: async () => new Headers({ "x-real-ip": "203.0.113.7" }),
+  // Lo que llega en producción: Caddy escribe X-Forwarded-For con la IP de
+  // quien se conecta.
+  headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7" }),
 }));
 
 // vi.mock se eleva al principio del fichero: la función mock se crea con

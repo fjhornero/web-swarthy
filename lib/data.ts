@@ -240,6 +240,13 @@ export const site = {
     // Material descargable. El retrato va también en JPG porque es lo que
     // abre cualquier programa de maquetación; el isotipo en SVG y PNG con
     // transparencia real (trazados una vez a partir de logo-isotype.png).
+    //
+    // El logotipo horizontal es el de la cabecera de la web (isotipo +
+    // «SWARTHY» en Bebas Neue), con el texto convertido a trazados para que no
+    // dependa de tener la fuente instalada. El «original» es el logotipo que
+    // aportó el artista, que sólo existe a 291×173 px sobre blanco: queda a
+    // mano hasta que haya un vectorial suyo, pero el que sirve para un cartel
+    // es el horizontal.
     assets: [
       {
         label: "Retrato",
@@ -250,6 +257,18 @@ export const site = {
         files: [
           { label: "JPG", href: "/images/og.jpg", download: "dj-swarthy-retrato.jpg" },
           { label: "WEBP", href: "/images/portrait-bw.webp", download: "dj-swarthy-retrato.webp" },
+        ],
+      },
+      {
+        label: "Logotipo horizontal",
+        note: "Vectorial y PNG transparente de 2400 px",
+        preview: "/logo-horizontal-white.svg",
+        previewOn: "dark",
+        files: [
+          { label: "SVG negro", href: "/logo-horizontal.svg", download: "dj-swarthy-logotipo-negro.svg" },
+          { label: "SVG blanco", href: "/logo-horizontal-white.svg", download: "dj-swarthy-logotipo-blanco.svg" },
+          { label: "PNG negro", href: "/logo-horizontal-black.png", download: "dj-swarthy-logotipo-negro.png" },
+          { label: "PNG blanco", href: "/logo-horizontal-white.png", download: "dj-swarthy-logotipo-blanco.png" },
         ],
       },
       {
@@ -264,11 +283,11 @@ export const site = {
         ],
       },
       {
-        label: "Logotipo completo",
+        label: "Logotipo original",
         note: "PNG sobre blanco · 291×173 px",
         preview: "/logo-wordmark.png",
         previewOn: "light",
-        files: [{ label: "PNG", href: "/logo-wordmark.png", download: "dj-swarthy-logotipo.png" }],
+        files: [{ label: "PNG", href: "/logo-wordmark.png", download: "dj-swarthy-logotipo-original.png" }],
       },
     ] as PressAsset[],
   },

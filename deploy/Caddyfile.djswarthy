@@ -1,0 +1,83 @@
+# Bloque de djswarthy.es en el Caddyfile del servidor (/opt/proxy/Caddyfile).
+#
+# Es una copia de referencia, no un fichero que se despliegue: el Caddyfile
+# real es de todo el servidor (n8n, la radio, los paneles…) y vive fuera de
+# este repo. Caddy corre en Docker con red de host (contenedor `caddy`, imagen
+# propia con el plugin de rate limit) y es la única vía de entrada: el
+# contenedor de la web sólo publica 127.0.0.1:3001 (docker-compose.yml).
+# Caddy saca y renueva solo los certificados; no hay certbot.
+#
+# Lo que hay en producción a 2026-12-27 es este fichero SIN las dos partes
+# marcadas como «Recomendado». Cómo aplicarlas: deploy/README.md.
+
+# --- Ya existen en el Caddyfile del servidor; aquí sólo para que se lea solo ---
+
+{
+	admin off
+	order rate_limit before basicauth
+}
+
+# Las tres cabeceras repiten, con el mismo valor, las que emite la aplicación
+# (next.config.ts); en la respuesta sale un único valor de cada una. Si alguna
+# cambia en next.config.ts, tiene que cambiar aquí también. El resto (CSP,
+# HSTS, COOP, Permissions-Policy) sale sólo de next.config.ts.
+(headers_base) {
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}
+
+# --- El sitio ---
+
+djswarthy.es {
+	import headers_base
+	encode gzip
+
+	# Las server actions de los formularios pesan unos pocos KB.
+	request_body {
+		max_size 2MB
+	}
+
+	# Recomendado (no está en producción): tope de envíos de formulario por IP.
+	# Sólo cuentan los POST, que son las server actions; páginas, imágenes,
+	# robots.txt y sitemap.xml no. Va por encima del límite de la app
+	# (lib/rate-limit.ts: 3 bookings y 5 contactos cada 10 minutos), que vive
+	# en memoria y se pone a cero en cada despliegue.
+	rate_limit {
+		zone swarthy_form_posts {
+			match {
+				method POST
+			}
+			key {remote_host}
+			events 10
+			window 1m
+		}
+	}
+
+	reverse_proxy 127.0.0.1:3001 {
+		# Recomendado (no está en producción): Caddy reenvía tal cual el
+		# X-Real-IP que mande el visitante. La app ya no se fía de él (usa el
+		# X-Forwarded-For que escribe Caddy), pero así nadie más aguas abajo
+		# recibe una IP inventada.
+		header_up X-Real-IP {remote_host}
+
+		transport http {
+			dial_timeout 10s
+			read_timeout 60s
+		}
+	}
+
+	log {
+		output file /var/log/caddy/djswarthy.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+	}
+}
+
+www.djswarthy.es {
+	redir https://djswarthy.es{uri} permanent
+}

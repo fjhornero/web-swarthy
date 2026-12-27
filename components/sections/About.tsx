@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { Fold } from "@/components/Fold";
 import { Reveal } from "@/components/motion/Reveal";
 import { Overline } from "@/components/Overline";
 import { QuickFacts } from "@/components/QuickFacts";
@@ -8,13 +9,22 @@ import { site } from "@/lib/data";
 
 export function About() {
   return (
+    // `overflow-x-clip`: el texto entra desde la derecha (`x={30}`) y, hasta
+    // que se revela, esos 30 px sobresalían 10 del ancho de un móvil, de modo
+    // que toda la página se podía arrastrar de lado mientras no se llegaba a
+    // esta sección. `clip` recorta sin crear un contenedor de scroll.
     <section
       id="about"
-      className="relative bg-dark-secondary py-20 md:py-28"
+      className="relative overflow-x-clip bg-dark-secondary py-20 md:py-28"
     >
       <div className="mx-auto max-w-6xl px-5 md:px-8">
         <div className="grid gap-12 md:grid-cols-2 md:gap-16 items-center">
-          <Reveal x={-30} y={0} duration={0.8} margin="-100px" className="relative">
+          {/* Sólo desde `md`: es el mismo retrato que llena la portada cinco
+              secciones más arriba, y en el móvil repetirlo a toda pantalla
+              eran 500 px de scroll sin información nueva. Con `display: none`
+              la imagen diferida ni se descarga. Cuando haya una segunda foto
+              (en cabina, con público), va aquí y vuelve a verse en móvil. */}
+          <Reveal x={-30} y={0} duration={0.8} margin="-100px" className="relative hidden md:block">
             <div className="absolute -inset-4 gradient-primary opacity-20 blur-3xl rounded-full" />
             <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-border-dark">
               <Image
@@ -48,11 +58,18 @@ export function About() {
               <p className="text-base leading-relaxed text-text-primary md:text-lg">
                 {site.about.intro}
               </p>
-              {site.about.body.split("\n\n").map((para, i) => (
-                <p key={i} className="text-base leading-relaxed text-text-secondary md:text-lg">
-                  {para}
-                </p>
-              ))}
+              {/* El relato se pliega en móvil detrás de «Leer su historia»: los
+                  hechos de arriba bastan para decidir y quien quiera la
+                  historia la abre. Desde `md` se lee entero, sin botón. */}
+              <Fold moreLabel="Leer su historia" lessLabel="Ocultar la historia">
+                <div className="space-y-4 pt-2 md:pt-0">
+                  {site.about.body.split("\n\n").map((para, i) => (
+                    <p key={i} className="text-base leading-relaxed text-text-secondary md:text-lg">
+                      {para}
+                    </p>
+                  ))}
+                </div>
+              </Fold>
             </div>
             <Link
               href="/press-kit"

@@ -10,7 +10,7 @@ dimensiones si sólo interesa una).
 ```text
 Haz una auditoría profunda del repositorio web-swarthy (Next.js 15 App Router, React 19,
 Tailwind v4, Framer Motion; landing de un DJ con dos formularios que van a Telegram y
-despliegue en un servidor propio con nginx + Docker). Lee primero CLAUDE.md: documenta
+despliegue en un servidor propio con Caddy + Docker). Lee primero CLAUDE.md: documenta
 la arquitectura, las decisiones ya tomadas y lo que NO debe cambiar (estética fijada,
 'unsafe-inline' en la CSP justificado, agenda y testimonios vacíos hasta tener datos
 reales, fachadas de reproductores que no cargan iframes hasta el clic).
@@ -32,7 +32,7 @@ confirmar en el código.
      que no son string, inyección en el HTML de Telegram), rate limit y cabeceras de
      confianza, CSP y cabeceras de seguridad frente a lo que realmente carga la página,
      timeouts en fetch salientes, parsers de feeds (ReDoS, URLs sin validar),
-     secretos en Docker/CI, hardening del contenedor y de nginx, supply chain.
+     secretos en Docker/CI, hardening del contenedor y del proxy (Caddy), supply chain.
   2. Accesibilidad WCAG 2.2 AA (ecc:a11y-architect): jerarquía de encabezados,
      landmarks, menú móvil (Escape, foco, altura), acordeón FAQ, anuncios de
      error/éxito en formularios (role=alert/status, foco), honeypot, elementos
@@ -52,8 +52,10 @@ confirmar en el código.
      fetch sin timeout, Promise.all sin red de seguridad, form.reset tras await,
      listeners de scroll, next/image (sizes, priority), opciones de next.config.
   5. (Opcional) Infra/CI (ecc:code-reviewer): Dockerfile (versión de Node con
-     soporte, usuario no root), compose (init, cap_drop, límites, logs), nginx
-     (cabeceras duplicadas, http2, keepalive, limit_req), workflows (permissions,
+     soporte, usuario no root), compose (init, cap_drop, límites, logs), Caddy
+     (cabeceras duplicadas, IP del cliente que llega a la app, rate_limit; el
+     Caddyfile real está en el servidor, deploy/Caddyfile.djswarthy es sólo la
+     copia de referencia), workflows (permissions,
      interpolación de secrets en scripts remotos, rollback que no deja la web caída).
 
 FASE 3 — Consolidación y ejecución (tú)
