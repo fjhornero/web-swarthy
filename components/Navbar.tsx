@@ -12,6 +12,7 @@ import { Menu, X } from "lucide-react";
 const links = [
   { href: "/#venues", label: "Clubs" },
   { href: "/#mixes", label: "Sets" },
+  { href: "/#radio", label: "Radio" },
   { href: "/#formats", label: "Formatos" },
   { href: "/#about", label: "Sobre Swarthy" },
   { href: "/#spotify", label: "Música" },
@@ -105,8 +106,9 @@ export function Navbar() {
           </span>
         </Link>
 
-        {/* Desde `lg`: ocho enlaces más el CTA no caben a 768 px (se montaban
-            sobre el logo), así que la tablet en vertical usa el menú plegado. */}
+        {/* Desde `lg`: nueve enlaces más el CTA no caben a 768 px (con ocho ya
+            se montaban sobre el logo), así que la tablet en vertical usa el
+            menú plegado. */}
         <nav className="hidden items-center gap-6 lg:flex xl:gap-8" aria-label="Principal">
           {links.map((l) => (
             <Link

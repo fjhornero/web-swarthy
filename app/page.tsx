@@ -6,6 +6,7 @@ import { Stats } from "@/components/sections/Stats";
 import { About } from "@/components/sections/About";
 import { Dates } from "@/components/sections/Dates";
 import { Mixes } from "@/components/sections/Mixes";
+import { Radio } from "@/components/sections/Radio";
 import { Releases } from "@/components/sections/Releases";
 import { Formats } from "@/components/sections/Formats";
 import { Venues } from "@/components/sections/Venues";
@@ -68,12 +69,14 @@ export default async function Home() {
         {/* Orden del embudo del promotor: escuchar y ver dónde ha pinchado,
             entender qué compra, resolver dudas y pedir fecha. El formulario
             genérico va detrás del de booking para que nadie lo use para
-            contratar (no recoge fecha ni ciudad). */}
+            contratar (no recoge fecha ni ciudad). La radio cierra la zona de
+            escucha, con el fondo de Mixes: después de oír un set, dónde suena. */}
         <Hero />
         <Stats sessions={featured.length + sets.length} />
         <Dates dates={dates} />
         <Venues />
         <Mixes featured={featured} sets={sets} />
+        <Radio />
         <Formats />
         <About />
         <Releases releases={spotifyReleases} artist={spotifyArtist} productions={productions} />

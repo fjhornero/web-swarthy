@@ -191,6 +191,34 @@ export const site = {
     { name: "Mondo Disko", city: "Madrid", country: "ES", year: "2024", img: "/images/venue-mondo-disko.jpg" },
   ] as Venue[],
 
+  // La radio online donde suenan sus sets (sección «En antena», press kit y
+  // `sameAs` del JSON-LD). Todo lo que se dice aquí sale de las páginas de
+  // Fabric of Sounds: nada de programa, día ni franja fijos, porque la parrilla
+  // se rehace cada día y los pases cambian de emisora y de hora.
+  radio: {
+    station: "Radio Fabric",
+    network: "Fabric of Sounds",
+    // La ficha del DJ, en su URL canónica (con barra final).
+    profileUrl: "https://fabricofsounds.com/dj/dj-swarthy/",
+    // El enlace «¿A qué hora suena hoy?» de la propia ficha, tal cual: abre el
+    // reproductor en directo con un aviso de su próximo pase. El `ref` es el
+    // que pone Fabric; no se cambia.
+    listenUrl: "https://fabricofsounds.com/radio.html?dj=dj-swarthy&ref=dj-swarthy",
+    intro:
+      "Sus sets suenan en la parrilla de Radio Fabric, la emisora online de Fabric of Sounds: música electrónica las 24 horas, sin anuncios y gratis, con sets completos de DJs reales de toda España.",
+    // «Estilos» son las etiquetas de su ficha en la radio, no `genres`: allí
+    // aparece con estos tres. En frase y sin «·»: la celda es estrecha y, al
+    // partir la línea, un separador al principio del renglón queda huérfano.
+    facts: [
+      { term: "Emisión", value: "Online, 24/7 y gratis" },
+      { term: "Estilos", value: "Trance, remember y house" },
+      { term: "Se escucha", value: "En la web y en su app para móvil" },
+    ],
+    listenCta: "Escuchar en directo",
+    profileCta: "Ver su ficha en Fabric of Sounds",
+    note: "El reproductor de la radio avisa de cuándo es su próximo pase.",
+  },
+
   // Contenido del press kit (/press-kit)
   press: {
     bioShort: BIO_SHORT,
